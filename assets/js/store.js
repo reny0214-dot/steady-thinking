@@ -13,12 +13,19 @@ export const BOARDS = {
 export async function resizeImage(file, max = 1600, q = 0.82) {
   const url = URL.createObjectURL(file);
   try {
-    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const img = await new Promise((ok, no) => {
+      const i = new Image(); i.onload = () => ok(i);
+      i.onerror = () => no(new Error('이 사진 형식은 열 수 없습니다. JPG나 PNG 파일로 올려 주세요.')); i.src = url;
+    });
     const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement('canvas');
-    c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return await new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
+    c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); // 투명한 PNG가 검게 바뀌지 않게 흰 바탕을 깐다
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
+    if (!blob) throw new Error('사진을 줄이지 못했습니다. 다른 사진으로 시도해 주세요.');
+    return blob;
   } finally { URL.revokeObjectURL(url); }
 }
 
@@ -103,9 +110,19 @@ function demoStore() {
 /* Supabase 저장소                                                     */
 /* ------------------------------------------------------------------ */
 async function supaStore() {
-  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  // 라이브러리는 사이트 안에 함께 올려 둔 파일을 쓴다 (외부 CDN이 멈춰도 사이트가 열리도록, 버전 고정)
+  const { createClient } = await import('./vendor/supabase-2.121.0.js');
   const sb = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
-  const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+  const friendly = m => {
+    m = String(m || '');
+    if (/failed to fetch|networkerror|load failed|network request failed/i.test(m)) return '서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 잠시 후 다시 시도해 주세요.';
+    if (/jwt expired|invalid jwt|refresh token/i.test(m)) return '로그인이 만료되었습니다. 다시 로그인해 주세요.';
+    if (/row-level security|permission denied|not authorized|unauthorized/i.test(m)) return '권한이 없습니다. 로그인이 풀렸다면 다시 로그인해 주세요.';
+    if (/payload too large|maximum allowed size/i.test(m)) return '파일이 너무 큽니다.';
+    return m;
+  };
+  const ok = ({ data, error }) => { if (error) throw new Error(friendly(error.message)); return data; };
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   let adminCache = null;
   sb.auth.onAuthStateChange(() => { adminCache = null; });
   const isAdmin = async () => {
@@ -124,7 +141,10 @@ async function supaStore() {
       if (limit) q = q.limit(limit);
       return ok(await q);
     },
-    async getPost(id) { return ok(await sb.from('posts').select('*').eq('id', id).maybeSingle()); },
+    async getPost(id) {
+      if (!UUID.test(id || '')) return null; // 주소가 잘못된 경우: DB 오류 대신 '찾는 글이 없습니다'로
+      return ok(await sb.from('posts').select('*').eq('id', id).maybeSingle());
+    },
     async savePost(p) {
       const row = { board: p.board, title: p.title, summary: p.summary, body: p.body, cover_url: p.cover_url, link_url: p.link_url, published: p.published };
       if (p.id) return ok(await sb.from('posts').update({ ...row, updated_at: new Date().toISOString() }).eq('id', p.id).select().single());
@@ -165,4 +185,12 @@ async function supaStore() {
   };
 }
 
-export const store = DEMO ? demoStore() : await supaStore();
+// 준비에 실패해도 화면이 '불러오는 중'에서 멈추지 않도록, 모든 요청이 안내 문구로 실패하는 저장소를 대신 내보낸다.
+function offlineStore() {
+  const fail = async () => { throw new Error('서버에 연결하지 못했습니다. 잠시 후 다시 열어 주세요.'); };
+  return new Proxy({}, { get: (_, k) => (k === 'isAdmin' ? async () => false : fail) });
+}
+let ready;
+try { ready = DEMO ? demoStore() : await supaStore(); }
+catch (e) { console.error(e); ready = offlineStore(); }
+export const store = ready;

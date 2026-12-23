@@ -2,12 +2,15 @@
 
 정적 홈페이지(HTML·CSS·JS)와 Supabase 무료 DB로 만든 개인 사이트입니다. 서버 비용 없이 운영할 수 있습니다.
 
+- 공개 주소: https://reny0214-dot.github.io/steady-thinking/
+- 관리자 화면: 홈페이지 맨 아래 `관리자 로그인` 또는 주소 뒤에 `#/admin`
+
 | 기능 | 구현 |
 |---|---|
 | 게시판 4개 (자기소개 · HRD칼럼 · 추천 콘텐츠 · 찰나의 순간) | `posts` 테이블. 읽기는 누구나, **쓰기·수정·삭제는 관리자만** (DB 보안 정책 RLS로 막음) |
 | 방문자 수 (오늘 · 누적) | `track_visit()` 함수. 같은 브라우저는 하루 한 번, 관리자 방문은 세지 않음. 한국 시간 기준 |
-| 문의 남기기 | 로그인 없이 작성. **관리자만 읽기**. 같은 내용 반복·도배 차단 |
-| 관리자 화면 | 바닥글의 `관리자` 링크 → 글 관리 / 문의함 / 방문 통계 |
+| 문의 남기기 | 로그인 없이 작성. **관리자만 읽기**. 같은 내용 반복·도배 차단 (1분 10건, 하루 300건 상한) |
+| 관리자 화면 | 바닥글의 `관리자 로그인` 링크 → 글 관리 / 문의함 / 방문 통계 |
 | 사진 | 올릴 때 긴 변 1600px로 자동 축소 → Supabase Storage |
 
 ## 폴더
@@ -18,11 +21,25 @@ assets/css/style.css    디자인
 assets/js/config.js     ← Supabase 주소와 키를 넣는 곳
 assets/js/store.js      데이터 (Supabase / 데모)
 assets/js/app.js        화면과 관리자 기능
-assets/img/             엠블럼(emblem*.svg), 파비콘, 히어로 사진
+assets/js/vendor/       Supabase 연결 라이브러리 (버전을 고정해 함께 올려 둔 파일, 라이선스 포함)
+assets/img/             엠블럼(emblem*.svg), 파비콘·홈 화면 아이콘, 히어로 사진
 assets/fonts/           Paperlogy (SIL OFL 1.1)
 supabase/schema.sql     DB 테이블과 보안 정책
 _src/                   엠블럼·히어로·글꼴을 만든 스크립트 (배포에는 필요 없음)
 ```
+
+## 엠블럼: 북극성과 수평선
+
+밤새 자리를 지키는 북극성은 흔들리지 않는 기준이고, 그 별을 보며 꾸준히 걸어간다는 뜻을 담았습니다. 아래 줄들은 수평선과 물에 비친 빛입니다.
+
+| 파일 | 쓰는 곳 |
+|---|---|
+| `emblem.svg` | 마크만 (별 + 수평선) |
+| `emblem-lockup.svg` | 마크 + `Steady Thinking` 글자. 머리말·바닥글. 글자가 수평선 위에 놓이도록 밑선을 맞춤 |
+| `emblem-badge.svg` | 마크 + 이름 + `꾸준히, 흔들림 없이`. 명함·프로필용 |
+| `favicon.svg`, `favicon-48.png`, `apple-touch-icon.png` | 브라우저 탭, 휴대폰 홈 화면 아이콘 |
+
+모양을 바꾸려면 `_src/make_emblem_final.py`의 숫자를 고친 뒤 `python _src/make_emblem_final.py <Paperlogy-5Medium.ttf 경로>`를 실행합니다.
 
 ## 지금 바로 미리 보기 (데모 모드)
 
@@ -45,7 +62,8 @@ python -m http.server 8000
 4. 다시 SQL Editor에서 내 이메일로 관리자 등록:
    ```sql
    insert into public.admins (user_id)
-   select id from auth.users where email = '내이메일@example.com';
+   select id from auth.users where email = '내이메일@example.com'
+   on conflict do nothing;
    ```
 5. **Authentication → Sign In / Providers → Email**에서 **Allow new users to sign up 끄기**.
    (켜져 있어도 관리자 목록에 없는 계정은 글을 못 쓰지만, 불필요한 가입을 막기 위해 끕니다.)
@@ -88,4 +106,9 @@ gh repo create steady-thinking --public --source . --push      # GitHub CLI가 �
 - 방문자 수는 "같은 브라우저 하루 1회" 기준이라 정확한 순방문자와는 조금 다를 수 있습니다. 더 자세한 통계가 필요하면 Cloudflare Web Analytics(무료, 쿠키 없음)를 함께 쓰면 됩니다.
 - 주소가 `#/post/...` 형식이라 검색엔진 노출은 약한 편입니다. 개인 기록 사이트로는 충분합니다.
 - 본문은 간단한 마크다운을 지원합니다: `## 소제목`, `**굵게**`, `- 목록`, `> 인용`, `[글](링크)`, `![설명](사진주소)`. HTML은 모두 글자로 처리되어 스크립트가 실행되지 않습니다.
-- 데모 글(예시 6개)은 데모 모드에만 있습니다. 실제 운영 DB는 비어서 시작합니다.
+- 데모 글(예시 8개)은 데모 모드에만 있습니다. 실제 운영 DB는 비어서 시작합니다.
+- **비밀번호를 잊었을 때**: Supabase 대시보드 **Authentication → Users**에서 내 계정을 지우고 같은 이메일로 다시 만든 뒤(Auto Confirm 체크), `supabase/schema.sql` 맨 아래의 관리자 등록 줄을 SQL Editor에서 한 번 실행합니다. 글과 사진은 그대로 남습니다.
+- **글을 지워도 올렸던 사진 파일은 저장소에 남습니다.** 사진 한 장은 올릴 때 0.2~0.5MB로 줄어들어 무료 1GB에 2,000장 이상 들어갑니다. 정리가 필요하면 대시보드 **Storage → media**에서 지웁니다.
+- **코드를 고쳤을 때**: `index.html`의 `?v=3` 숫자들과 `assets/js/app.js` 첫 줄의 `store.js?v=3`을 함께 올립니다. 방문자 브라우저가 예전 파일을 쓰지 않게 하는 표시입니다.
+- **주소가 바뀌면**(내 도메인 연결 등) `index.html` 위쪽의 `og:url`, `og:image`, `canonical` 주소도 새 주소로 바꿉니다. 카카오톡 등에 링크를 붙였을 때 나오는 미리보기에 쓰입니다.
+- Supabase 연결 라이브러리는 외부 서버(CDN)에서 받지 않고 `assets/js/vendor/`에 넣어 둔 파일을 씁니다. 새 버전으로 바꾸는 방법은 그 폴더의 `LICENSES.txt` 끝에 있습니다.

@@ -1,4 +1,4 @@
-import { store, BOARDS, DEMO } from './store.js';
+import { store, BOARDS, DEMO } from './store.js?v=3';
 
 /* ---------------- 도구 ---------------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -12,6 +12,8 @@ const safeUrl = u => {
 };
 const fmtDate = d => { const t = new Date(d); return `${t.getFullYear()}.${String(t.getMonth() + 1).padStart(2, '0')}.${String(t.getDate()).padStart(2, '0')}`; };
 const fmtNum = n => Number(n || 0).toLocaleString('ko-KR');
+// 큰 숫자용: 이 글꼴은 숫자 폭이 모두 같아 '1' 양옆이 벌어져 보인다. '1'만 감싸 두고 CSS(.d1)로 좁힌다.
+const bigNum = n => fmtNum(n).replace(/1/g, '<span class="d1">1</span>');
 const main = $('#main');
 const chev = '<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ext = '<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 10.5 10.5 5.5M6.5 5.5h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -57,15 +59,15 @@ const tag = (text) => `<span class="tag">${text}</span>`;
 
 /* ---------------- 방문자 수 ---------------- */
 let visits = { today: 0, total: 0 };
-const paintVisits = () => $$('[data-visit]').forEach(el => (el.textContent = fmtNum(visits[el.dataset.visit])));
+const paintVisits = () => $$('[data-visit]').forEach(el => (el.innerHTML = bigNum(visits[el.dataset.visit])));
 store.visit().then(v => { visits = v || visits; paintVisits(); }).catch(() => {});
 
 /* ---------------- 첫 화면 ---------------- */
 async function viewHome() {
-  const keys = Object.keys(BOARDS);
-  const lists = await Promise.all(keys.map(b => store.listPosts({ board: b })));
-  const L = Object.fromEntries(keys.map((k, i) => [k, lists[i]]));
+  const all = await store.listPosts(); // 한 번에 받아 게시판별로 나눈다
+  const L = Object.fromEntries(Object.keys(BOARDS).map(k => [k, all.filter(p => p.board === k)]));
   const col = L.column[0];
+  const stat = (label, value, unit) => `<div><dt>${label}</dt><dd>${value}<small>${unit}</small></dd></div>`;
   return `
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-art" aria-hidden="true"></div>
@@ -84,10 +86,10 @@ async function viewHome() {
     <div class="wrap">
       <h2 class="h2" id="intro-title">빠르게 결론 내기보다,<br>오래 붙들고 생각합니다.</h2>
       <dl class="stats">
-        <div><dt>HRD칼럼</dt><dd class="num">${fmtNum(L.column.length)}<small>편</small></dd></div>
-        <div><dt>찰나의 순간</dt><dd class="num">${fmtNum(L.moments.length)}<small>컷</small></dd></div>
-        <div><dt>오늘 방문</dt><dd class="num"><span data-visit="today">${fmtNum(visits.today)}</span><small>명</small></dd></div>
-        <div><dt>누적 방문</dt><dd class="num"><span data-visit="total">${fmtNum(visits.total)}</span><small>명</small></dd></div>
+        ${L.column.length ? stat('HRD칼럼', bigNum(L.column.length), '편') : ''}
+        ${L.moments.length ? stat('찰나의 순간', bigNum(L.moments.length), '컷') : ''}
+        ${stat('오늘 방문', `<span data-visit="today">${bigNum(visits.today)}</span>`, '명')}
+        ${stat('누적 방문', `<span data-visit="total">${bigNum(visits.total)}</span>`, '명')}
       </dl>
       <div class="features">
         ${Object.values(BOARDS).map(b => `
@@ -283,7 +285,7 @@ async function viewAdmin(sub, arg, params) {
     const posts = await store.listPosts({ drafts: true });
     body = `
       <div class="admin-actions">${Object.values(BOARDS).map(b => `<a class="pill ghost sm" href="#/admin/write?board=${b.key}">+ ${b.name}</a>`).join('')}</div>
-      <div class="card-box"><table class="table">
+      <div class="card-box"><table class="table posts-table">
         <thead><tr><th>게시판</th><th>제목</th><th>상태</th><th class="r">작성일</th><th class="r">관리</th></tr></thead>
         <tbody>${posts.map(p => `<tr>
           <td>${BOARDS[p.board].name}</td>
@@ -308,9 +310,9 @@ async function viewAdmin(sub, arg, params) {
     const max = Math.max(1, ...days.map(d => d.count));
     body = `
       <dl class="stat-row">
-        <div><dt>오늘</dt><dd class="num">${fmtNum(visits.today)}<small>명</small></dd></div>
-        <div><dt>누적</dt><dd class="num">${fmtNum(visits.total)}<small>명</small></dd></div>
-        <div><dt>최근 30일</dt><dd class="num">${fmtNum(days.slice(0, 30).reduce((a, d) => a + d.count, 0))}<small>명</small></dd></div>
+        <div><dt>오늘</dt><dd><span data-visit="today">${bigNum(visits.today)}</span><small>명</small></dd></div>
+        <div><dt>누적</dt><dd><span data-visit="total">${bigNum(visits.total)}</span><small>명</small></dd></div>
+        <div><dt>최근 30일</dt><dd>${bigNum(days.slice(0, 30).reduce((a, d) => a + d.count, 0))}<small>명</small></dd></div>
       </dl>
       <p class="note-block">같은 브라우저는 하루 한 번만 셉니다. 관리자로 로그인한 상태의 방문은 세지 않습니다. 날짜는 한국 시간 기준입니다.</p>
       <div class="card-box"><table class="table">
@@ -382,20 +384,22 @@ async function viewEditor(id, params) {
 }
 
 function bindAdmin() {
-  $('[data-logout]')?.addEventListener('click', async () => { await store.signOut(); toast('로그아웃했습니다.'); route(); });
-  $$('[data-del]').forEach(b => b.addEventListener('click', async () => {
+  // 처리하다 실패하면 이유를 알려 준다 (예: 로그인이 풀린 경우)
+  const act = fn => async e => { try { await fn(e.currentTarget); } catch (err) { toast(err.message); } };
+  $('[data-logout]')?.addEventListener('click', act(async () => { await store.signOut(); toast('로그아웃했습니다.'); route(); }));
+  $$('[data-del]').forEach(b => b.addEventListener('click', act(async () => {
     if (!confirm('이 글을 지울까요? 되돌릴 수 없습니다.')) return;
-    await store.deletePost(b.dataset.del); toast('지웠습니다.');
-    location.hash.startsWith('#/admin/write') ? (location.hash = '#/admin') : route();
-  }));
-  $$('[data-read]').forEach(b => b.addEventListener('click', async () => { await store.setInquiryRead(b.dataset.read, b.dataset.v === '1'); route(); }));
-  $$('[data-qdel]').forEach(b => b.addEventListener('click', async () => { if (confirm('이 문의를 지울까요?')) { await store.deleteInquiry(b.dataset.qdel); route(); } }));
+    await store.deletePost(b.dataset.del); toast('지웠습니다.'); dirty = false;
+    location.hash.startsWith('#/admin/write') ? (location.hash = '#/admin') : route(true);
+  })));
+  $$('[data-read]').forEach(b => b.addEventListener('click', act(async () => { await store.setInquiryRead(b.dataset.read, b.dataset.v === '1'); route(true); })));
+  $$('[data-qdel]').forEach(b => b.addEventListener('click', act(async () => { if (confirm('이 문의를 지울까요?')) { await store.deleteInquiry(b.dataset.qdel); route(true); } })));
 
   const login = $('.login-form');
   login?.addEventListener('submit', async e => {
     e.preventDefault(); const d = Object.fromEntries(new FormData(login)); const note = $('.form-note', login);
-    note.textContent = '확인 중…';
-    try { await store.signIn(d.email, d.pw); toast('어서 오세요.'); route(); } catch (err) { note.textContent = err.message; }
+    const btn = $('button[type=submit]', login); btn.disabled = true; note.textContent = '확인 중…';
+    try { await store.signIn(d.email.trim(), d.pw); toast('어서 오세요.'); route(); } catch (err) { note.textContent = err.message; btn.disabled = false; }
   });
 
   const ed = $('.editor'); if (!ed) return;
@@ -403,21 +407,26 @@ function bindAdmin() {
   const syncBoard = () => (linkField.hidden = boardSel.value !== 'picks');
   boardSel.addEventListener('change', syncBoard); syncBoard();
   const note = $('.form-note', ed), coverIn = $('[name="cover_url"]', ed), prev = $('.cover-preview', ed), clear = $('[data-cover-clear]', ed);
+  const saveBtn = $('button[type=submit]', ed);
+  let uploading = 0; // 사진이 올라가는 동안에는 저장을 잠시 막는다
+  ed.addEventListener('input', () => { dirty = true; });
   $('#e-cover', ed).addEventListener('change', async e => {
     const f = e.target.files[0]; if (!f) return;
-    note.textContent = '사진 올리는 중…';
-    try { const url = await store.uploadImage(f); coverIn.value = url; prev.src = url; prev.hidden = false; clear.hidden = false; note.textContent = '사진을 올렸습니다.'; }
-    catch (err) { note.textContent = `사진을 올리지 못했습니다: ${err.message}`; }
+    note.textContent = '사진 올리는 중…'; uploading++;
+    try { const url = await store.uploadImage(f); coverIn.value = url; prev.src = url; prev.hidden = false; clear.hidden = false; dirty = true; note.textContent = '사진을 올렸습니다.'; }
+    catch (err) { note.textContent = `사진을 올리지 못했습니다: ${err.message}`; e.target.value = ''; }
+    finally { uploading--; }
   });
-  clear.addEventListener('click', () => { coverIn.value = ''; prev.hidden = true; clear.hidden = true; $('#e-cover', ed).value = ''; });
+  clear.addEventListener('click', () => { coverIn.value = ''; prev.hidden = true; clear.hidden = true; $('#e-cover', ed).value = ''; dirty = true; });
   const bodyEl = $('#e-body', ed), bodyImg = $('[data-body-img]', ed);
   $('[data-insert-img]', ed).addEventListener('click', () => bodyImg.click());
   bodyImg.addEventListener('change', async () => {
-    const f = bodyImg.files[0]; if (!f) return; note.textContent = '사진 올리는 중…';
+    const f = bodyImg.files[0]; if (!f) return; note.textContent = '사진 올리는 중…'; uploading++;
     try {
       const url = await store.uploadImage(f); const pos = bodyEl.selectionStart ?? bodyEl.value.length;
-      bodyEl.setRangeText(`\n![사진](${url})\n`, pos, pos, 'end'); note.textContent = '본문에 사진을 넣었습니다.';
+      bodyEl.setRangeText(`\n![사진](${url})\n`, pos, pos, 'end'); dirty = true; note.textContent = '본문에 사진을 넣었습니다.';
     } catch (err) { note.textContent = `사진을 올리지 못했습니다: ${err.message}`; }
+    finally { uploading--; }
     bodyImg.value = '';
   });
   const pv = $('.md-preview', ed);
@@ -434,15 +443,20 @@ function bindAdmin() {
     if (!post.title) { note.textContent = '제목을 적어 주세요.'; $('#e-title').focus(); return; }
     if (post.board === 'moments' && !post.cover_url) { note.textContent = '찰나의 순간에는 사진이 필요합니다.'; return; }
     if (post.link_url && !/^https?:\/\//.test(post.link_url)) { note.textContent = '링크는 https:// 로 시작해야 합니다.'; return; }
-    note.textContent = '저장 중…';
-    try { const saved = await store.savePost(post); toast('저장했습니다.'); location.hash = `#/post/${saved.id}`; }
-    catch (err) { note.textContent = `저장하지 못했습니다: ${err.message}`; }
+    if (uploading) { note.textContent = '사진을 올리는 중입니다. 끝난 뒤 다시 눌러 주세요.'; return; }
+    note.textContent = '저장 중…'; saveBtn.disabled = true; // 두 번 눌러 같은 글이 두 개 생기지 않게
+    try { const saved = await store.savePost(post); dirty = false; toast('저장했습니다.'); location.hash = `#/post/${saved.id}`; }
+    catch (err) { note.textContent = `저장하지 못했습니다: ${err.message}`; saveBtn.disabled = false; }
   });
 }
 
 /* ---------------- 라우터 ---------------- */
 const TITLES = { '': 'Steady Thinking', contact: '문의 · Steady Thinking', admin: '관리 · Steady Thinking' };
-async function route() {
+let dirty = false;            // 글쓰기 화면에 저장하지 않은 내용이 있는지
+let lastHash = location.hash; // 지금 그려진 화면의 주소
+async function route(keepScroll) {
+  const my = (route.seq = (route.seq || 0) + 1); // 빠르게 여러 번 이동해도 마지막 화면만 그린다
+  const y = window.scrollY;
   const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
   const [a = '', b, c] = path.split('/');
   const params = new URLSearchParams(query);
@@ -460,11 +474,16 @@ async function route() {
       : viewNotFound();
   } catch (err) {
     console.error(err);
-    html = `<section class="page-head wrap">${tag('Error')}<h1 class="page-title">잠시 문제가 생겼습니다</h1><p class="page-desc">${esc(err.message)}</p></section>`;
+    html = `<section class="page-head wrap">${tag('Error')}<h1 class="page-title">잠시 문제가 생겼습니다</h1><p class="page-desc">${esc(err.message)}</p><button class="pill dark" type="button" data-retry>다시 시도 ${chev}</button></section>`;
   }
+  if (my !== route.seq) return; // 그 사이 다른 화면으로 이동했다
+  dirty = false; lastHash = location.hash;
   main.innerHTML = (DEMO && a === 'admin' ? '<p class="demo-flag"><span>데모 모드 · 이 브라우저에만 저장됩니다. 운영하려면 assets/js/config.js에 Supabase 값을 넣으세요.</span></p>' : '') + html;
   bindContact(); bindAdmin(); paintVisits(); onScroll();
-  if (route.done) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
+  $('[data-retry]')?.addEventListener('click', () => route());
+  store.isAdmin().then(ad => { $('.footer-bottom a').textContent = ad ? '관리 화면' : '관리자 로그인'; }).catch(() => {});
+  if (keepScroll === true) window.scrollTo(0, y); // 읽음 처리·삭제처럼 같은 화면을 다시 그릴 때는 보던 위치 그대로
+  else if (route.done) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
   route.done = true;
 }
 
@@ -477,7 +496,14 @@ menuBtn.addEventListener('click', () => {
   document.body.classList.toggle('menu-open', open);
 });
 window.addEventListener('scroll', onScroll, { passive: true });
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => {
+  // 글을 쓰다가 저장하지 않고 다른 화면으로 가려 하면 한 번 묻는다
+  if (dirty && location.hash !== lastHash && !confirm('저장하지 않은 글이 있습니다. 이 화면을 나가면 사라집니다. 나갈까요?')) {
+    history.replaceState(null, '', lastHash || '#/'); return;
+  }
+  route();
+});
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 $('[data-year]').textContent = new Date().getFullYear();
 $('.skip').addEventListener('click', e => { e.preventDefault(); main.focus(); });
 route();

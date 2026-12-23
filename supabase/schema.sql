@@ -17,6 +17,8 @@ language sql stable security definer set search_path = public
 as $$
   select exists (select 1 from public.admins where user_id = auth.uid());
 $$;
+-- 보안 정책(RLS)이 이 함수를 부르므로 방문자(anon)도 실행할 수 있어야 한다. 그 밖의 역할에는 주지 않는다.
+revoke execute on function public.is_admin() from public;
 grant execute on function public.is_admin() to anon, authenticated;
 
 -- 2) 게시글 (4개 게시판 공용) ------------------------------------
@@ -78,7 +80,7 @@ drop policy if exists "inquiries: 관리자만 삭제" on public.inquiries;
 create policy "inquiries: 관리자만 삭제" on public.inquiries
   for delete using (public.is_admin());
 
--- 도배 방지: 같은 내용이 10분 안에 다시 들어오거나, 1분에 10건을 넘으면 거절
+-- 도배 방지: 같은 내용이 10분 안에 다시 들어오거나, 1분에 10건·하루 300건을 넘으면 거절
 create or replace function public.inquiries_guard()
 returns trigger language plpgsql security definer set search_path = public
 as $$
@@ -90,8 +92,13 @@ begin
   if (select count(*) from public.inquiries where created_at > now() - interval '1 minute') >= 10 then
     raise exception '잠시 후 다시 시도해 주세요.';
   end if;
+  if (select count(*) from public.inquiries where created_at > now() - interval '1 day') >= 300 then
+    raise exception '오늘은 문의가 많아 접수를 잠시 멈췄습니다. 내일 다시 남겨 주세요.';
+  end if;
   return new;
 end $$;
+-- 트리거 전용 함수다. 주소로 직접 부를 수 없게 실행 권한을 거둔다.
+revoke execute on function public.inquiries_guard() from public, anon, authenticated;
 drop trigger if exists inquiries_guard on public.inquiries;
 create trigger inquiries_guard before insert on public.inquiries
   for each row execute function public.inquiries_guard();
@@ -127,6 +134,8 @@ as $$
     'total', coalesce((select sum(count) from public.visits), 0)
   );
 $$;
+revoke execute on function public.track_visit() from public;
+revoke execute on function public.visit_stats() from public;
 grant execute on function public.track_visit() to anon, authenticated;
 grant execute on function public.visit_stats() to anon, authenticated;
 
@@ -134,6 +143,11 @@ grant execute on function public.visit_stats() to anon, authenticated;
 insert into storage.buckets (id, name, public)
 values ('media', 'media', true)
 on conflict (id) do nothing;
+
+-- 사진 주소를 아는 사람은 누구나 볼 수 있다(공개 버킷). 아래 정책은 목록 보기·올리기·지우기를 관리자로 제한한다.
+drop policy if exists "media: 관리자만 목록 보기" on storage.objects;
+create policy "media: 관리자만 목록 보기" on storage.objects
+  for select to authenticated using (bucket_id = 'media' and public.is_admin());
 
 drop policy if exists "media: 관리자만 올리기" on storage.objects;
 create policy "media: 관리자만 올리기" on storage.objects
@@ -149,7 +163,8 @@ create policy "media: 관리자만 삭제" on storage.objects
 
 -- ============================================================
 -- 6) 마지막 단계: 관리자 등록
---    Authentication > Users 에서 내 계정을 만든 뒤, 아래 이메일을 바꿔 실행하세요.
+--    Authentication > Users 에서 내 계정을 만든 뒤(Auto Confirm 체크), 아래 이메일을 바꿔 실행하세요.
+--    계정을 지우고 다시 만들었을 때도 이 줄을 다시 실행해야 관리자가 됩니다.
 -- ============================================================
 -- insert into public.admins (user_id)
 -- select id from auth.users where email = 'you@example.com'

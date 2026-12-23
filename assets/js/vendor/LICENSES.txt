@@ -1,0 +1,37 @@
+supabase-2.121.0.js is a browser bundle (built with esbuild) of the following open-source packages.
+
+@supabase/supabase-js 2.121.0   MIT License   https://github.com/supabase/supabase-js
+@supabase/auth-js 2.121.0       MIT License   https://github.com/supabase/supabase-js
+@supabase/postgrest-js 2.121.0  MIT License   https://github.com/supabase/supabase-js
+@supabase/functions-js 2.121.0  MIT License   https://github.com/supabase/supabase-js
+@supabase/storage-js 2.121.0    MIT License   https://github.com/supabase/supabase-js
+@supabase/realtime-js 2.121.0   MIT License   https://github.com/supabase/supabase-js
+@supabase/phoenix 0.4.5         MIT License
+iceberg-js 0.8.1                MIT License
+tslib 2.9.1                     0BSD License  https://github.com/microsoft/tslib
+
+MIT License
+
+Copyright (c) 2020 Supabase (supabase-js and its @supabase/* packages)
+Copyright (c) 2014 Chris McCord (phoenix)
+Copyright (c) 2025 Supabase (iceberg-js)
+tslib: Copyright (c) Microsoft Corporation (0BSD, no notice required)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+How to rebuild: npm i @supabase/supabase-js@<version> esbuild
+  echo "export { createClient } from '@supabase/supabase-js';" > entry.mjs
+  npx esbuild entry.mjs --bundle --format=esm --minify --target=es2020 --platform=browser --outfile=supabase-<version>.js

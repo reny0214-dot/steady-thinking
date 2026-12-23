@@ -9,3 +9,13 @@ window.ST_CONFIG = {
   SUPABASE_URL: 'https://rssftxrdqtezfqlxkgts.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_Ue-nzQ0h3F_gokKGlWcIQw_dv_S5jmo',  // 공개용(publishable) 키
 };
+// 운영 모드에서는 DB 서버와의 연결을 미리 열어 첫 화면이 빨리 뜨게 한다.
+(function (c) {
+  if (!c.SUPABASE_URL) return;
+  ['preconnect', 'modulepreload'].forEach(function (rel, i) {
+    var l = document.createElement('link'); l.rel = rel;
+    l.href = i ? 'assets/js/vendor/supabase-2.121.0.js' : c.SUPABASE_URL;
+    if (!i) l.crossOrigin = 'anonymous';
+    document.head.appendChild(l);
+  });
+})(window.ST_CONFIG);
