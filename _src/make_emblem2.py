@@ -20,6 +20,9 @@ def stone(cx, cy, rx, ry, rot, n=2.5, flat=.10, N=72):
 
 STONES = [(32, 50.5, 21, 8.2, -1.5, 2.4), (32, 35.4, 14.5, 6.6, 2.5, 2.2), (32, 22.9, 10, 5.6, -3, 2.1), (32, 12.4, 6, 4.4, 4, 2.0)]
 MARK = ' '.join(stone(*s[:5], n=s[5]) for s in STONES)
+import os
+if os.path.exists('_src/mark-path.txt'):  # v3 불규칙 돌탑 마크가 있으면 그것을 쓴다
+    MARK = open('_src/mark-path.txt', encoding='utf-8').read()
 
 f = TTFont(sys.argv[1]); gs = f.getGlyphSet(); cmap = f.getBestCmap(); upm = f['head'].unitsPerEm; hm = f['hmtx']
 def text_path(txt, size, x0, base, track=0.0):
@@ -51,5 +54,4 @@ open('assets/img/emblem-badge.svg', 'w', encoding='utf-8').write(svg(f'0 0 {W} 1
 # 4) 파비콘: 바탕 위 돌탑
 open('assets/img/favicon.svg', 'w', encoding='utf-8').write(svg('0 0 64 64', f'<rect width="64" height="64" rx="14" fill="#f7f7f5"/><g transform="translate(6.4 5.6) scale(.8)"><path fill="{INK}" d="{MARK}"/></g>'))
 # 사이트 안에 넣을 마크 경로
-open('_src/mark-path.txt', 'w', encoding='utf-8').write(MARK)
 print('ok', round(wend))
