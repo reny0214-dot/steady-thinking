@@ -6,6 +6,6 @@
 // 두 값이 비어 있으면 '데모 모드'로 동작합니다 (이 브라우저에만 저장, 관리자 비밀번호: demo).
 // ------------------------------------------------------------
 window.ST_CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  SUPABASE_URL: 'https://rssftxrdqtezfqlxkgts.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_Ue-nzQ0h3F_gokKGlWcIQw_dv_S5jmo',  // 공개용(publishable) 키
 };

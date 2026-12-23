@@ -151,7 +151,13 @@ async function supaStore() {
     async visitDays() { return ok(await sb.from('visits').select('day,count').order('day', { ascending: false }).limit(60)); },
     isAdmin,
     async signIn(email, pw) {
-      ok(await sb.auth.signInWithPassword({ email, password: pw }));
+      const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+      if (error) {
+        const m = error.message || '';
+        throw new Error(/invalid login/i.test(m) ? '이메일 또는 비밀번호가 맞지 않습니다.'
+          : /not confirmed/i.test(m) ? '이메일 인증이 아직 끝나지 않았습니다. 받은 메일의 링크를 눌러 주세요.'
+          : /rate|too many/i.test(m) ? '잠시 후 다시 시도해 주세요.' : `로그인하지 못했습니다: ${m}`);
+      }
       adminCache = null;
       if (!await isAdmin()) { await sb.auth.signOut(); throw new Error('관리자로 등록된 계정이 아닙니다.'); }
     },
