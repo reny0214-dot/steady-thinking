@@ -1,0 +1,8 @@
+Paperlogy (페이퍼로지) v1.001
+- 제작: 이주임(피티꾼) / 기획: 김도균 (Freesentation)
+- 출처: https://freesentation.blog/paperlogyfont
+- 원본: https://github.com/Freesentation/paperlogy (Paperlogy-1.001.zip)
+- 라이선스: SIL Open Font License 1.1 (https://openfontlicense.org)
+  글꼴 단독 판매와 라이선스 변경을 제외한 사용·수정·재배포가 가능합니다.
+- 보고서에 쓰는 굵기(300~800)만 복사해 두었습니다. make_eval_report.py가 이 파일들에서
+  보고서에 쓰인 글자만 뽑아 HTML 안에 넣습니다.

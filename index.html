@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Steady Thinking</title>
+<meta name="description" content="꾸준히, 흔들림 없이. 사람과 조직의 성장을 천천히 생각하는 HRD칼럼, 추천 콘텐츠, 찰나의 순간을 기록합니다.">
+<meta name="theme-color" content="#f7f7f5">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Steady Thinking">
+<meta property="og:description" content="꾸준히, 흔들림 없이. 사람과 조직의 성장을 천천히 생각합니다.">
+<meta property="og:image" content="assets/img/og.jpg">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/Paperlogy-4Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/Paperlogy-5Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/img/hero.jpg" as="image" media="(min-width: 641px)">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/js/config.js"></script>
+<script type="module" src="assets/js/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">본문 바로가기</a>
+
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="#/" aria-label="Steady Thinking 홈">
+      <img src="assets/img/emblem-lockup.svg" alt="" width="160" height="32">
+    </a>
+    <nav class="nav" aria-label="주 메뉴">
+      <a href="#/board/about">자기소개</a>
+      <a href="#/board/column">HRD칼럼</a>
+      <a href="#/board/picks">추천 콘텐츠</a>
+      <a href="#/board/moments">찰나의 순간</a>
+    </nav>
+    <a class="pill dark sm header-cta" href="#/contact">문의하기</a>
+    <button class="menu-btn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mobile-menu">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9h16M4 15h16" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="mobile-menu" id="mobile-menu" hidden>
+    <nav aria-label="모바일 메뉴">
+      <a href="#/board/about">자기소개</a>
+      <a href="#/board/column">HRD칼럼</a>
+      <a href="#/board/picks">추천 콘텐츠</a>
+      <a href="#/board/moments">찰나의 순간</a>
+      <a class="pill dark" href="#/contact">문의하기</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="loading" aria-live="polite">불러오는 중</div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <img src="assets/img/emblem-lockup.svg" alt="Steady Thinking" width="200" height="40">
+        <p>꾸준히, 흔들림 없이.<br>사람과 조직의 성장을 천천히 생각합니다.</p>
+      </div>
+      <nav class="footer-col" aria-label="게시판">
+        <h2>게시판</h2>
+        <a href="#/board/about">자기소개</a>
+        <a href="#/board/column">HRD칼럼</a>
+        <a href="#/board/picks">추천 콘텐츠</a>
+        <a href="#/board/moments">찰나의 순간</a>
+      </nav>
+      <nav class="footer-col" aria-label="사이트">
+        <h2>사이트</h2>
+        <a href="#/contact">문의 남기기</a>
+        <a href="#/admin">관리자</a>
+      </nav>
+      <div class="footer-col">
+        <h2>방문</h2>
+        <dl class="footer-visits" aria-label="방문자 수">
+          <div><dt>오늘</dt><dd class="num" data-visit="today">–</dd></div>
+          <div><dt>누적</dt><dd class="num" data-visit="total">–</dd></div>
+        </dl>
+      </div>
+    </div>
+    <p class="footer-bottom">© <span data-year></span> Steady Thinking</p>
+  </div>
+</footer>
+<div class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
